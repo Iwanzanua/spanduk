@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instant Banner Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        canvas {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-4 md:p-10">
+
+    <div class="max-w-5xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                BANNER GENERATOR PRO
+            </h1>
+            <p class="text-slate-400">Buat desain spanduk instan dan langsung download</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Pilih Ukuran (Skala)</label>
+                        <select id="size" class="w-full bg-slate-700 border-none rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
+                            <option value="3000,1000">3 x 1 Meter (Landscape)</option>
+                            <option value="2000,1000">2 x 1 Meter (Landscape)</option>
+                            <option value="1000,1000">1 x 1 Meter (Square)</option>
+                            <option value="600,1600">60 x 160 cm (X-Banner)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Judul Promo</label>
+                        <input type="text" id="title" value="DISKON BESAR!" class="w-full bg-slate-700 border-none rounded-lg p-2">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Deskripsi Tambahan</label>
+                        <textarea id="desc" class="w-full bg-slate-700 border-none rounded-lg p-2">Berlaku untuk semua produk. Hubungi: 0812-3456-xxx</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Warna Background</label>
+                        <input type="color" id="bgColor" value="#e11d48" class="w-full h-10 bg-slate-700 border-none rounded-lg p-1">
+                    </div>
+
+                    <div class="pt-4 space-y-3">
+                        <button onclick="downloadBanner()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg transition shadow-lg">
+                            Download Gambar (.PNG)
+                        </button>
+                        
+                        <div class="flex gap-2">
+                            <button onclick="copyPrompt()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-xs py-2 rounded-lg transition">
+                                Salin Prompt AI
+                            </button>
+                            <button onclick="toGemini()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-xs py-2 rounded-lg transition">
+                                Tanya Gemini
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 flex flex-col items-center justify-center bg-slate-850 border-2 border-dashed border-slate-700 rounded-2xl p-4">
+                <p class="text-xs text-slate-500 mb-4 uppercase tracking-widest font-bold">Live Preview (Hasil Jadi)</p>
+                <canvas id="bannerCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('bannerCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Elements
+        const inputs = ['title', 'desc', 'bgColor', 'size'];
+        inputs.forEach(id => document.getElementById(id).addEventListener('input', drawBanner));
+
+        function drawBanner() {
+            const [w, h] = document.getElementById('size').value.split(',').map(Number);
+            const title = document.getElementById('title').value;
+            const desc = document.getElementById('desc').value;
+            const bgColor = document.getElementById('bgColor').value;
+
+            // Set canvas resolution
+            canvas.width = w;
+            canvas.height = h;
+
+            // 1. Draw Background
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, w, h);
+
+            // 2. Add Decorative Pattern (Simple Dots)
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            for(let i=0; i<w; i+=50) {
+                for(let j=0; j<h; j+=50) {
+                    ctx.beginPath();
+                    ctx.arc(i, j, 2, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+
+            // 3. Draw Title
+            ctx.fillStyle = "white";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.font = `bold ${h/4}px Arial`;
+            ctx.shadowColor = "rgba(0,0,0,0.5)";
+            ctx.shadowBlur = 15;
+            ctx.fillText(title.toUpperCase(), w/2, h/2.5);
+
+            // 4. Draw Description
+            ctx.shadowBlur = 0;
+            ctx.font = `${h/12}px Arial`;
+            ctx.fillStyle = "rgba(255,255,255,0.9)";
+            ctx.fillText(desc, w/2, h/1.6);
+
+            // 5. Add Border
+            ctx.strokeStyle = "rgba(255,255,255,0.3)";
+            ctx.lineWidth = 20;
+            ctx.strokeRect(40, 40, w-80, h-80);
+        }
+
+        function downloadBanner() {
+            const link = document.createElement('a');
+            link.download = `Banner-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function getPromptText() {
+            const title = document.getElementById('title').value;
+            return `Saya ingin membuat desain spanduk dengan tulisan "${title}". Tolong berikan saran perpaduan warna hex code yang lebih profesional dan font yang estetik untuk spanduk bertema ini.`;
+        }
+
+        function copyPrompt() {
+            navigator.clipboard.writeText(getPromptText());
+            alert("Prompt berhasil disalin!");
+        }
+
+        function toGemini() {
+            const url = `https://gemini.google.com/app?prompt=${encodeURIComponent(getPromptText())}`;
+            window.open(url, '_blank');
+        }
+
+        // Initial Draw
+        window.onload = drawBanner;
+    </script>
+</body>
+</html>
